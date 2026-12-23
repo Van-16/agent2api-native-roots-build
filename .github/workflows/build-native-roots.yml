@@ -30,7 +30,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp upstream/target/release/agent2api-server agent2api-server-native-roots
+          BIN=$(find upstream -path "*/release/agent2api-server" -type f | head -1)
+          echo "binary: $BIN"
+          cp "$BIN" agent2api-server-native-roots
           sha256sum agent2api-server-native-roots > agent2api-server-native-roots.sha256
           gh release create native-roots-v3.7.3 agent2api-server-native-roots agent2api-server-native-roots.sha256 --repo "$GITHUB_REPOSITORY" --title "Agent2API server v3.7.3 (native-roots)" --notes "Built from aimod-cc/Agent2API v3.7.3 with reqwest/tokio-tungstenite switched to rustls-tls-native-roots." || gh release upload native-roots-v3.7.3 agent2api-server-native-roots agent2api-server-native-roots.sha256 --repo "$GITHUB_REPOSITORY" --clobber
       - name: Publish build log on failure
