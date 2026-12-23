@@ -1,0 +1,29 @@
+name: build-native-roots
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Clone upstream v3.7.3
+        run: git clone --depth 1 --branch v3.7.3 https://github.com/aimod-cc/Agent2API upstream
+      - name: Patch TLS roots to system store
+        run: |
+          sed -i 's/"rustls-tls", "socks"/"rustls-tls-native-roots", "socks"/' upstream/desktop-tauri/src-tauri/server/Cargo.toml
+          sed -i 's/"rustls-tls-webpki-roots"/"rustls-tls-native-roots"/' upstream/desktop-tauri/src-tauri/server/Cargo.toml
+          grep -n "reqwest =\|tokio-tungstenite =" upstream/desktop-tauri/src-tauri/server/Cargo.toml
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+      - name: Build server
+        run: cargo build --release --manifest-path upstream/desktop-tauri/src-tauri/Cargo.toml -p agent2api-server --bin agent2api-server
+      - name: Publish binary as release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp upstream/target/release/agent2api-server agent2api-server-native-roots
+          sha256sum agent2api-server-native-roots > agent2api-server-native-roots.sha256
+          gh release create native-roots-v3.7.3 agent2api-server-native-roots agent2api-server-native-roots.sha256 --repo "$GITHUB_REPOSITORY" --title "Agent2API server v3.7.3 (native-roots)" --notes "Built from aimod-cc/Agent2API v3.7.3 with reqwest/tokio-tungstenite switched to rustls-tls-native-roots." || gh release upload native-roots-v3.7.3 agent2api-server-native-roots agent2api-server-native-roots.sha256 --repo "$GITHUB_REPOSITORY" --clobber
