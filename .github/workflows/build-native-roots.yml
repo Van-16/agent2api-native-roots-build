@@ -19,9 +19,12 @@ jobs:
       - name: Install Rust stable
         uses: dtolnay/rust-toolchain@stable
       - name: Build server
+        env:
+          CARGO_PROFILE_RELEASE_LTO: "false"
+          CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
         run: |
           set -o pipefail
-          cargo build --locked --release --manifest-path upstream/desktop-tauri/src-tauri/Cargo.toml -p agent2api-server --bin agent2api-server 2>&1 | tee build.log
+          cargo build --release --manifest-path upstream/desktop-tauri/src-tauri/Cargo.toml -p agent2api-server --bin agent2api-server 2>&1 | tee build.log
       - name: Publish binary as release asset
         if: success()
         env:
